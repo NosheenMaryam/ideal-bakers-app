@@ -1,0 +1,109 @@
+rules_version = '2';
+
+// Security rules for Ideal Bakers.
+//  - A customer can only see and change their OWN data.
+//  - The menu (categories, items) can be read by everyone.
+//  - Bakery staff ("admins") can manage orders, cake requests and the menu.
+// To make someone an admin: in the Firebase console create a document
+//   admins / <that user's UID>   (any field, e.g. role = "admin").
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Staff list: a user can only check their own document. Created in the console.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Profile + cart
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read: if isAdmin();
+
+      match /cart/{itemId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Orders
+    match /orders/{orderId} {
+      allow create: if signedIn()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.status == 'Placed';
+
+      allow read: if isAdmin()
+                  || (signedIn() && resource.data.userId == request.auth.uid);
+
+      // Customer: only Placed -> Cancelled. Staff: any change.
+      allow update: if isAdmin()
+                    || (signedIn()
+                        && resource.data.userId == request.auth.uid
+                        && resource.data.status == 'Placed'
+                        && request.resource.data.status == 'Cancelled'
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
+
+      // Orders are records of the bakery: customers cannot delete them
+      allow delete: if isAdmin();
+    }
+
+    // Custom cake requests
+    match /cake_requests/{requestId} {
+      allow create: if signedIn()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.status == 'Pending';
+
+      allow read: if isAdmin()
+                  || (signedIn() && resource.data.userId == request.auth.uid);
+
+      // Customer: Pending -> Cancelled, Quoted -> Accepted / Declined
+      allow update: if isAdmin()
+                    || (signedIn()
+                        && resource.data.userId == request.auth.uid
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                        && ((resource.data.status == 'Pending'
+                             && request.resource.data.status == 'Cancelled')
+                            || (resource.data.status == 'Quoted'
+                                && request.resource.data.status in ['Accepted', 'Declined'])));
+
+      allow delete: if isAdmin();
+    }
+
+    // Menu: everyone can read, only staff can change
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /items/{itemId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Messages for the customer (notification list in the app)
+    // Staff write them when they change an order or cake request.
+    match /notifications/{notificationId} {
+      // Staff can write for anyone. A customer can only write "order" messages for themselves.
+      allow create: if isAdmin()
+                    || (signedIn()
+                        && request.resource.data.userId == request.auth.uid
+                        && request.resource.data.type == 'order');
+
+      allow read, delete: if isAdmin()
+                          || (signedIn() && resource.data.userId == request.auth.uid);
+
+      // The customer can only mark a message as read
+      allow update: if signedIn()
+                    && resource.data.userId == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+  }
+}

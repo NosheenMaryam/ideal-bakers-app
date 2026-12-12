@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "6852123728",
+    "project_id": "idealapp-bf8ab",
+    "storage_bucket": "idealapp-bf8ab.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:6852123728:android:2056a581d66f9a65278555",
+        "android_client_info": {
+          "package_name": "com.example.db_practice"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDOmQXuj2i9Z4lKAiS2378KxdeE01-pmR4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:6852123728:android:1605391417a384dd278555",
+        "android_client_info": {
+          "package_name": "com.example.idealapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDOmQXuj2i9Z4lKAiS2378KxdeE01-pmR4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
