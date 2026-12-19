@@ -38,18 +38,22 @@ class _CustomCakeScreenState extends State<CustomCakeScreen> {
     '5 Pound',
   ];
   static const List<String> _shapes = ['Round', 'Square', 'Heart', 'Tiered'];
+  static const List<String> _receive = ['Pickup', 'Delivery'];
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   final TextEditingController _phone = TextEditingController();
   final TextEditingController _message = TextEditingController();
   final TextEditingController _details = TextEditingController();
+  final TextEditingController _address = TextEditingController();
 
   String _flavor = _flavors.first;
   String _size = _sizes.first;
   String _shape = _shapes.first;
   Uint8List? _imageBytes;
   DateTime? _neededDate;
+  String _fulfillment = 'Pickup'; // how the customer wants to get the cake
+  TimeOfDay? _pickupTime;
   bool _saving = false;
 
   @override
@@ -67,6 +71,7 @@ class _CustomCakeScreenState extends State<CustomCakeScreen> {
     _phone.dispose();
     _message.dispose();
     _details.dispose();
+    _address.dispose();
     super.dispose();
   }
 
@@ -75,6 +80,7 @@ class _CustomCakeScreenState extends State<CustomCakeScreen> {
       final p = await DbRepository.instance.getProfile();
       if (!mounted) return;
       if (_phone.text.isEmpty) _phone.text = (p['phone'] ?? '').toString();
+      if (_address.text.isEmpty) _address.text = (p['address'] ?? '').toString();
     } catch (e) {
       debugPrint('Could not load profile: $e');
     }
@@ -110,11 +116,24 @@ class _CustomCakeScreenState extends State<CustomCakeScreen> {
     if (d != null) setState(() => _neededDate = d);
   }
 
+  Future<void> _pickTime() async {
+    final TimeOfDay? t = await showTimePicker(
+      context: context,
+      initialTime: _pickupTime ?? const TimeOfDay(hour: 17, minute: 0),
+    );
+    if (t != null) setState(() => _pickupTime = t);
+  }
+
   // CREATE: save the request in Firestore
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_neededDate == null) {
       showMsg(context, 'Please choose the date you need the cake');
+      return;
+    }
+
+    if (_fulfillment == 'Delivery' && _address.text.trim().length < 6) {
+      showMsg(context, 'Please enter the delivery address');
       return;
     }
 
@@ -145,6 +164,9 @@ class _CustomCakeScreenState extends State<CustomCakeScreen> {
         details: _details.text.trim(),
         imageBase64: imageBase64,
         neededDate: _neededDate!.toIso8601String(),
+        fulfillment: _fulfillment,
+        pickupTime: _pickupTime == null ? '' : _pickupTime!.format(context),
+        address: _fulfillment == 'Delivery' ? _address.text.trim() : '',
       );
 
       if (!mounted) return;
@@ -324,6 +346,41 @@ class _CustomCakeScreenState extends State<CustomCakeScreen> {
                     style: _outlineStyle,
                   ),
                 ),
+                _label('How do you want to get the cake?'),
+                _chips(
+                  _receive,
+                  _fulfillment,
+                  (v) => setState(() => _fulfillment = v),
+                ),
+                const SizedBox(height: 10),
+                if (_fulfillment == 'Pickup') ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _pickTime,
+                      icon: const Icon(Icons.access_time),
+                      label: Text(
+                        _pickupTime == null
+                            ? 'Preferred pickup time (optional)'
+                            : 'Pickup at ${_pickupTime!.format(context)}',
+                      ),
+                      style: _outlineStyle,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'We will send you a notification when your cake is ready to pick up.',
+                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                  ),
+                ] else
+                  TextFormField(
+                    controller: _address,
+                    maxLines: 2,
+                    decoration: _decoration(
+                      'Delivery address',
+                      Icons.location_on_outlined,
+                    ),
+                  ),
                 const SizedBox(height: 6),
                 const Text(
                   'The price is confirmed by the bakery after they see your design.',

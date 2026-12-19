@@ -23,12 +23,22 @@ class ItemImage extends StatelessWidget {
     return CategoryImage(category: c, width: width, height: height);
   }
 
-  Widget _asset() {
+  // Pixel size to decode at. Decoding at the real on-screen size (x device
+  // pixel ratio) keeps pictures sharp and uses less memory. Null = full size.
+  int? _px(BuildContext context, double? logical) {
+    if (logical == null || logical.isInfinite || logical <= 0) return null;
+    return (logical * MediaQuery.of(context).devicePixelRatio).round();
+  }
+
+  Widget _asset(BuildContext context) {
     return Image.asset(
       item.imagePath,
       width: width,
       height: height,
       fit: BoxFit.cover,
+      cacheWidth: _px(context, width),
+      filterQuality: FilterQuality.high,
+      gaplessPlayback: true,
       errorBuilder: (context, error, stackTrace) => _categoryFallback(),
     );
   }
@@ -41,10 +51,13 @@ class ItemImage extends StatelessWidget {
         width: width,
         height: height,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _asset(),
+        cacheWidth: _px(context, width),
+        filterQuality: FilterQuality.high,
+        gaplessPlayback: true,
+        errorBuilder: (context, error, stackTrace) => _asset(context),
       );
     }
-    return _asset();
+    return _asset(context);
   }
 }
 
@@ -69,6 +82,8 @@ class CategoryImage extends StatelessWidget {
       width: width,
       height: height,
       fit: BoxFit.cover,
+      filterQuality: FilterQuality.high,
+      gaplessPlayback: true,
       errorBuilder: (context, error, stackTrace) => _placeholder(width, height),
     );
   }
@@ -81,6 +96,8 @@ class CategoryImage extends StatelessWidget {
         width: width,
         height: height,
         fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
+        gaplessPlayback: true,
         errorBuilder: (context, error, stackTrace) => _asset(),
       );
     }

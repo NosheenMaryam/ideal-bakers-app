@@ -217,6 +217,21 @@ class DbRepository {
     }
 
     final int delivery = orderType == 'Delivery' ? AppConfig.deliveryCharge : 0;
+
+    // Automatic estimate, so the customer gets a time even when nobody at the
+    // bakery is online yet. The bakery can replace it from the website.
+    final int itemCount = lines.fold<int>(
+      0,
+      (s, l) => s + (l['quantity'] as int),
+    );
+    final int etaMinutes = estimateMinutes(
+      orderType: orderType,
+      itemCount: itemCount,
+    );
+    final int etaAt = DateTime.now().millisecondsSinceEpoch + etaMinutes * 60000;
+    final String etaWord = orderType == 'Delivery'
+        ? 'delivered in about $etaMinutes min'
+        : 'ready for pickup in about $etaMinutes min';
     final User? user = FirebaseAuth.instance.currentUser;
 
     final orderRef = _fs.collection('orders').doc();
@@ -236,6 +251,8 @@ class DbRepository {
       'paymentMethod': 'Cash',
       'paymentStatus': 'Unpaid',
       'status': 'Placed',
+      'etaMinutes': etaMinutes,
+      'etaAt': etaAt,
       'createdAt': FieldValue.serverTimestamp(),
     });
     for (final doc in cartSnap.docs) {
@@ -248,7 +265,7 @@ class DbRepository {
       'refId': orderRef.id,
       'title': 'Order received',
       'body':
-          'We received your order #${orderCode(orderRef.id)} (Rs. ${subtotal + delivery}). We will update you here.',
+          'We received your order #${orderCode(orderRef.id)} (Rs. ${subtotal + delivery}). It will be $etaWord. The bakery will confirm shortly.',
       'read': false,
       'createdAt': FieldValue.serverTimestamp(),
     });
@@ -324,6 +341,9 @@ class DbRepository {
     required String details,
     required String imageBase64,
     required String neededDate,
+    String fulfillment = 'Pickup',
+    String pickupTime = '',
+    String address = '',
   }) async {
     await _fs.collection('cake_requests').add({
       'userId': _requireUid,
@@ -336,6 +356,10 @@ class DbRepository {
       'details': details,
       'imageBase64': imageBase64,
       'neededDate': neededDate,
+      'fulfillment': fulfillment,
+      'pickupTime': pickupTime,
+      'address': address,
+      'readyNote': '',
       'status': 'Pending',
       'quotedPrice': 0,
       'adminNote': '',

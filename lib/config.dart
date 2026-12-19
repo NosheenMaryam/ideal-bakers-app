@@ -7,6 +7,12 @@ class AppConfig {
   static const String bakeryName = 'Ideal Bakers';
   static const String bakeryPhone = '0317-8130209';
 
+  // Where the bakery is, for the order tracking map (OpenStreetMap, no key).
+  // Open Google Maps -> long press the bakery -> copy the two numbers.
+  // Leave 0 / 0 to hide the bakery pin on the map.
+  static const double bakeryLat = 0;
+  static const double bakeryLng = 0;
+
   // Web push key (only needed for push notifications in Chrome).
   // Firebase Console -> Project settings -> Cloud Messaging -> Web Push
   // certificates -> Generate key pair -> paste the key here.

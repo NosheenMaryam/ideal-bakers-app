@@ -56,7 +56,9 @@ class NotificationsScreen extends StatelessWidget {
 
   IconData _icon(AppNotification n) {
     if (n.type == 'cake') return Icons.cake_outlined;
+    if (n.type == 'stock') return Icons.inventory_2_outlined;
     final String t = n.title.toLowerCase();
+    if (t.contains('accepted')) return Icons.thumb_up_alt_outlined;
     if (t.contains('way')) return Icons.delivery_dining;
     if (t.contains('delivered')) return Icons.check_circle_outline;
     if (t.contains('cancel')) return Icons.cancel_outlined;

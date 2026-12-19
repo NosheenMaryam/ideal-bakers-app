@@ -68,3 +68,46 @@ Color statusColor(String status) {
       return const Color(0xFF800000);
   }
 }
+
+// ---------- Estimated time ----------
+
+// Smart estimate (in minutes) shown to the customer when the bakery has not
+// answered yet. The bakery can still set its own time from the website.
+// Delivery takes longer than pickup, more items take longer, and the meal
+// rush hours (lunch / dinner) add a little.
+int estimateMinutes({required String orderType, required int itemCount}) {
+  int minutes = orderType == 'Delivery' ? 45 : 20;
+  if (itemCount > 3) minutes += (itemCount - 3).clamp(0, 10).toInt() * 3;
+  final int h = DateTime.now().hour;
+  if ((h >= 12 && h < 15) || (h >= 19 && h < 22)) minutes += 10;
+  return ((minutes + 4) ~/ 5) * 5; // round to 5 minutes
+}
+
+// "4:35 PM"
+String formatClock(int millis) {
+  final DateTime d = DateTime.fromMillisecondsSinceEpoch(millis);
+  final int hour12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  final String minute = d.minute.toString().padLeft(2, '0');
+  return '$hour12:$minute ${d.hour >= 12 ? 'PM' : 'AM'}';
+}
+
+// Friendly line for the order status screen
+String statusHeadline(String status, String orderType) {
+  final bool delivery = orderType == 'Delivery';
+  switch (status) {
+    case 'Placed':
+      return 'Order received. Waiting for the bakery to accept it.';
+    case 'Preparing':
+      return 'Your order is accepted and being prepared.';
+    case 'Out for Delivery':
+      return 'Your order is on the way!';
+    case 'Ready for Pickup':
+      return 'Your order is ready. Please collect it from the bakery.';
+    case 'Delivered':
+      return delivery ? 'Delivered. Enjoy!' : 'Picked up. Enjoy!';
+    case 'Cancelled':
+      return 'This order was cancelled.';
+    default:
+      return status;
+  }
+}

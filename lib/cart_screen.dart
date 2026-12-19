@@ -8,8 +8,30 @@ import 'repositories/db_repository.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-class CartScreen extends StatelessWidget {
+// Opening the cart (from the drawer, the home icon, an order...) always hides
+// the "added to cart / View Cart" bar, so it never lingers over the cart.
+class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ScaffoldMessenger.of(context).clearSnackBars();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const _CartView();
+}
+
+class _CartView extends StatelessWidget {
+  const _CartView();
 
   Future<void> _run(BuildContext context, Future<void> Function() job) async {
     try {
@@ -60,6 +82,7 @@ class CartScreen extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final CartItem line = lines[index];
                     return _CartCard(
+                      key: ValueKey(line.id),
                       line: line,
                       onQty: (q) => _run(
                         context,
@@ -170,6 +193,7 @@ class _CartCard extends StatelessWidget {
   final VoidCallback onRemove;
 
   const _CartCard({
+    super.key,
     required this.line,
     required this.onQty,
     required this.onRemove,

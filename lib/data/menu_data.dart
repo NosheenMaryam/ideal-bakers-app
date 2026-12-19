@@ -11,6 +11,7 @@ const List<String> categories = [
   'Rusk + Bread',
   'Butter Biscuits',
   'Fresh Cream Cake',
+  'Cupcakes',
   'Ice Cream and Coffee',
   'Shawarma',
   'Burger',
@@ -28,6 +29,7 @@ const Map<String, String> categoryImages = {
   'Rusk + Bread': 'assets/categories/rusk-bread.png',
   'Butter Biscuits': 'assets/categories/butter-biscuit.png',
   'Fresh Cream Cake': 'assets/categories/fresh-cream-cake.png',
+  'Cupcakes': 'assets/categories/cupcakes.png',
   'Ice Cream and Coffee': 'assets/categories/icecream-and-coffee.png',
   'Shawarma': 'assets/categories/shawarma.png',
   'Burger': 'assets/categories/burger.png',
@@ -39,7 +41,7 @@ const Map<String, String> categoryImages = {
 };
 
 // The local menu: shown until the menu is uploaded to Firestore
-// (Profile -> "Admin: upload menu to database"). 31 items.
+// (Profile -> "Admin: upload menu to database"). 39 items.
 const List<MenuItem> menuItems = [
   // Sweets
   MenuItem(
@@ -110,6 +112,73 @@ const List<MenuItem> menuItems = [
     280,
     'piece',
     'Warm chocolate cake with a soft centre.',
+  ),
+
+  MenuItem(
+    'Lotus Biscoff Cake',
+    'Fresh Cream Cake',
+    2000,
+    'Pound',
+    'Caramel biscoff cake with crushed biscuit sides. Price per 1 Pound.',
+    popular: true,
+  ),
+  MenuItem(
+    'Oreo Chocolate Cake',
+    'Fresh Cream Cake',
+    1900,
+    'Pound',
+    'Chocolate cake topped with Oreo cookies and cream. Price per 1 Pound.',
+    popular: true,
+  ),
+  MenuItem(
+    'Chocolate Nut Fudge Cake',
+    'Fresh Cream Cake',
+    2000,
+    'Pound',
+    'Rich chocolate fudge cake with crunchy nuts. Price per 1 Pound.',
+    popular: false,
+  ),
+  MenuItem(
+    'Chocolate Truffle Cake',
+    'Fresh Cream Cake',
+    1900,
+    'Pound',
+    'Soft cocoa truffle cake with chocolate cream. Price per 1 Pound.',
+    popular: false,
+  ),
+  MenuItem(
+    'Chocolate Wave Cake',
+    'Fresh Cream Cake',
+    1800,
+    'Pound',
+    'Chocolate cream cake with a wavy chocolate top. Price per 1 Pound.',
+    popular: false,
+  ),
+  MenuItem(
+    'Chocolate Ganache Cake',
+    'Fresh Cream Cake',
+    1800,
+    'Pound',
+    'Chocolate cream cake with a smooth ganache top. Price per 1 Pound.',
+    popular: false,
+  ),
+  MenuItem(
+    'Dark Chocolate Glaze Cake',
+    'Fresh Cream Cake',
+    2000,
+    'Pound',
+    'Dark chocolate glazed cake. Price per 1 Pound.',
+    popular: false,
+  ),
+
+  // Cupcakes
+  MenuItem(
+    'Chocolate Cupcake',
+    'Cupcakes',
+    350,
+    'piece',
+    'Chocolate cupcake with chocolate cream and drizzle.',
+    popular: true,
   ),
 
   // Ice Cream and Coffee

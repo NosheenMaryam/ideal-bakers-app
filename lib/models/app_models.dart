@@ -114,6 +114,8 @@ class OrderModel {
   final String paymentMethod; // Cash
   final String paymentStatus; // Unpaid / Paid
   final List<OrderLine> items;
+  final int etaAt; // estimated time (ms since 1970), 0 = none
+  final int etaMinutes;
 
   const OrderModel({
     required this.id,
@@ -130,6 +132,8 @@ class OrderModel {
     required this.paymentMethod,
     required this.paymentStatus,
     required this.items,
+    this.etaAt = 0,
+    this.etaMinutes = 0,
   });
 
   // "Black Forest Cake × 2, Puri × 1"
@@ -156,6 +160,8 @@ class OrderModel {
       items: raw
           .map((e) => OrderLine.fromMap(Map<String, dynamic>.from(e as Map)))
           .toList(),
+      etaAt: _int(d['etaAt']),
+      etaMinutes: _int(d['etaMinutes']),
     );
   }
 }
@@ -175,6 +181,10 @@ class CakeRequest {
   final String status;
   final int quotedPrice; // set by the bakery (0 = not set yet)
   final String adminNote; // note from the bakery
+  final String fulfillment; // Pickup or Delivery
+  final String pickupTime; // time the customer prefers, e.g. 5:30 PM
+  final String address; // only for Delivery
+  final String readyNote; // from the bakery, e.g. "Ready from 6 PM"
 
   const CakeRequest({
     required this.id,
@@ -191,6 +201,10 @@ class CakeRequest {
     required this.status,
     required this.quotedPrice,
     required this.adminNote,
+    this.fulfillment = 'Pickup',
+    this.pickupTime = '',
+    this.address = '',
+    this.readyNote = '',
   });
 
   factory CakeRequest.fromMap(String id, Map<String, dynamic> d) {
@@ -209,6 +223,12 @@ class CakeRequest {
       status: _str(d['status']),
       quotedPrice: _int(d['quotedPrice']),
       adminNote: _str(d['adminNote']),
+      fulfillment: _str(d['fulfillment']).isEmpty
+          ? 'Pickup'
+          : _str(d['fulfillment']),
+      pickupTime: _str(d['pickupTime']),
+      address: _str(d['address']),
+      readyNote: _str(d['readyNote']),
     );
   }
 }

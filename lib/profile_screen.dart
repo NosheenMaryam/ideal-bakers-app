@@ -85,15 +85,49 @@ class ProfileScreen extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: AppColors.maroon,
+              color: Colors.white,
             ),
           ),
           const SizedBox(height: 4),
-          Text(label, style: const TextStyle(color: Colors.black54)),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          ),
         ],
       ),
+    );
+  }
+
+  // Small grey heading above a group
+  Widget _section(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
+      child: Text(
+        title.toUpperCase(),
+        style: const TextStyle(
+          fontSize: 12,
+          letterSpacing: 1,
+          fontWeight: FontWeight.w700,
+          color: Colors.black54,
+        ),
+      ),
+    );
+  }
+
+  // White rounded group with thin dividers between the rows
+  Widget _card(List<Widget> rows) {
+    final List<Widget> children = [];
+    for (int i = 0; i < rows.length; i++) {
+      if (i > 0) children.add(const Divider(height: 1, indent: 56));
+      children.add(rows[i]);
+    }
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Column(children: children),
     );
   }
 
@@ -122,208 +156,214 @@ class ProfileScreen extends StatelessWidget {
               ? '-'
               : formatDateOnly(created.toIso8601String());
 
+          void edit() => showDialog<void>(
+            context: context,
+            builder: (context) =>
+                _EditProfileDialog(name: name, phone: phone, address: address),
+          );
+
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
             children: [
-              // Name, email and edit button
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+              // ---- Header: avatar, name, email ----
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.maroon,
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 32,
-                        backgroundColor: AppColors.maroon,
-                        child: Text(
-                          name[0].toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 28,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 34,
+                          backgroundColor: AppColors.yellow,
+                          child: Text(
+                            name[0].toUpperCase(),
+                            style: const TextStyle(
+                              fontSize: 30,
+                              color: AppColors.maroon,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              name,
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              email,
-                              style: const TextStyle(color: Colors.black54),
-                            ),
-                          ],
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => showDialog<void>(
-                          context: context,
-                          builder: (context) => _EditProfileDialog(
-                            name: name,
-                            phone: phone,
-                            address: address,
+                              const SizedBox(height: 4),
+                              Text(
+                                email,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                            ],
                           ),
                         ),
-                        child: const Text('Edit'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Saved phone and address
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(
-                        Icons.phone_outlined,
-                        color: AppColors.maroon,
-                      ),
-                      title: Text(phone.isEmpty ? 'Add phone number' : phone),
+                        IconButton(
+                          tooltip: 'Edit profile',
+                          onPressed: edit,
+                          icon: const Icon(
+                            Icons.edit_outlined,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
                     ),
-                    ListTile(
-                      leading: const Icon(
-                        Icons.location_on_outlined,
-                        color: AppColors.maroon,
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withAlpha(30),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      title: Text(
-                        address.isEmpty ? 'Add delivery address' : address,
+                      child: StreamBuilder<List<OrderModel>>(
+                        stream: DbRepository.instance.ordersStream(),
+                        builder: (context, orderSnap) {
+                          final int count = orderSnap.data?.length ?? 0;
+                          return Row(
+                            children: [
+                              _stat('$count', 'Total orders'),
+                              _stat(memberSince, 'Member since'),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
 
-              // Counts
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+              // ---- Contact details ----
+              _section('Contact details'),
+              _card([
+                _tile(
+                  Icons.phone_outlined,
+                  phone.isEmpty ? 'Add phone number' : phone,
+                  onTap: edit,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: StreamBuilder<List<OrderModel>>(
-                    stream: DbRepository.instance.ordersStream(),
-                    builder: (context, orderSnap) {
-                      final int count = orderSnap.data?.length ?? 0;
-                      return Row(
-                        children: [
-                          _stat('$count', 'Total orders'),
-                          _stat(memberSince, 'Member since'),
-                        ],
-                      );
-                    },
+                _tile(
+                  Icons.location_on_outlined,
+                  address.isEmpty ? 'Add delivery address' : address,
+                  onTap: edit,
+                ),
+              ]),
+
+              // ---- Orders ----
+              _section('My orders'),
+              _card([
+                _tile(
+                  Icons.receipt_long,
+                  'Order History',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const OrdersScreen()),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-
-              // Settings
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                _tile(
+                  Icons.cake_outlined,
+                  'My Cake Requests',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const CakeRequestsScreen(),
+                    ),
+                  ),
                 ),
-                child: Column(
-                  children: [
-                    _tile(
-                      Icons.receipt_long,
-                      'Order History',
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const OrdersScreen(),
-                        ),
-                      ),
-                    ),
-                    _tile(
-                      Icons.cake_outlined,
-                      'My Cake Requests',
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const CakeRequestsScreen(),
-                        ),
-                      ),
-                    ),
-                    _tile(
-                      Icons.payments_outlined,
-                      'Payment Methods',
-                      onTap: () => _info(
-                        context,
-                        'Payment Methods',
-                        'Cash on Delivery for delivery orders, and pay at the bakery '
-                            'for pickup orders.\n\n'
-                            'Delivery charge: Rs. ${AppConfig.deliveryCharge}.',
-                      ),
-                    ),
-                    // Only bakery staff (documents in "admins") see this
-                    FutureBuilder<bool>(
-                      future: DbRepository.instance.isAdmin(),
-                      builder: (context, snap) {
-                        if (snap.data != true) return const SizedBox.shrink();
-                        return _tile(
-                          Icons.cloud_upload_outlined,
-                          'Admin: upload menu to database',
-                          onTap: () => _uploadMenu(context),
-                        );
-                      },
-                    ),
-                    _tile(
-                      Icons.lock_reset,
-                      'Change Password',
-                      onTap: email.isEmpty
-                          ? null
-                          : () => _changePassword(context, email),
-                    ),
-                    _tile(
-                      Icons.help_outline,
-                      'Help & Support',
-                      onTap: () => _info(
-                        context,
-                        'Help & Support',
-                        'Call the bakery: ${AppConfig.bakeryPhone}\n'
-                            'or visit your nearest Ideal Bakers branch.',
-                      ),
-                    ),
-                    _tile(
-                      Icons.info_outline,
-                      'About Us',
-                      onTap: () => _info(
-                        context,
-                        'About Us',
-                        'The Ideal Bakers app: browse the menu, order, '
-                            'customize your cake and track your order.',
-                      ),
-                    ),
-                  ],
+                _tile(
+                  Icons.payments_outlined,
+                  'Payment Methods',
+                  onTap: () => _info(
+                    context,
+                    'Payment Methods',
+                    'Cash on Delivery for delivery orders, and pay at the bakery '
+                        'for pickup orders.\n\n'
+                        'Delivery charge: Rs. ${AppConfig.deliveryCharge}.',
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
+              ]),
 
-              ElevatedButton.icon(
+              // ---- Account and help ----
+              _section('Account and help'),
+              _card([
+                _tile(
+                  Icons.lock_reset,
+                  'Change Password',
+                  onTap: email.isEmpty
+                      ? null
+                      : () => _changePassword(context, email),
+                ),
+                _tile(
+                  Icons.help_outline,
+                  'Help & Support',
+                  onTap: () => _info(
+                    context,
+                    'Help & Support',
+                    'Call the bakery: ${AppConfig.bakeryPhone}\n'
+                        'or visit your nearest Ideal Bakers branch.',
+                  ),
+                ),
+                _tile(
+                  Icons.info_outline,
+                  'About Us',
+                  onTap: () => _info(
+                    context,
+                    'About Us',
+                    'The Ideal Bakers app: browse the menu, order, '
+                        'customize your cake and track your order.',
+                  ),
+                ),
+              ]),
+              // Only bakery staff (documents in "admins") see this
+              FutureBuilder<bool>(
+                future: DbRepository.instance.isAdmin(),
+                builder: (context, snap) {
+                  if (snap.data != true) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: _card([
+                      _tile(
+                        Icons.cloud_upload_outlined,
+                        'Admin: upload menu to database',
+                        onTap: () => _uploadMenu(context),
+                      ),
+                    ]),
+                  );
+                },
+              ),
+              const SizedBox(height: 20),
+
+              OutlinedButton.icon(
                 onPressed: () => confirmAndLogout(context),
                 icon: const Icon(Icons.logout),
-                label: const Text('Logout'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red.shade50,
+                label: const Text('Log out'),
+                style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.red,
+                  side: BorderSide(color: Colors.red.shade200),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                   padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Center(
+                child: Text(
+                  '${AppConfig.bakeryName}  •  Especially for you',
+                  style: TextStyle(fontSize: 12, color: Colors.black45),
                 ),
               ),
             ],

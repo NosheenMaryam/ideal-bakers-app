@@ -44,6 +44,10 @@ dependencies:
   # Phone push notifications (FCM). 'any' lets pub pick the version that matches firebase_core.
   firebase_messaging: any
   shared_preferences: ^2.5.6
+  # Order tracking map without any paid key (OpenStreetMap)
+  flutter_map: ^8.1.1
+  latlong2: ^0.9.1
+  http: ^1.2.2
 
 dev_dependencies:
   flutter_test:

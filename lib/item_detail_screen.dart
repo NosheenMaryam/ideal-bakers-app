@@ -31,6 +31,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ..showSnackBar(
           SnackBar(
             content: Text('${widget.item.name} added to cart'),
+            // Disappears by itself after 5 seconds (persist: false is needed,
+            // because a bar with an action otherwise stays until tapped)
+            duration: const Duration(seconds: 5),
+            persist: false,
             action: SnackBarAction(
               label: 'View Cart',
               onPressed: () {

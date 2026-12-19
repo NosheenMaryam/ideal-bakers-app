@@ -5,6 +5,7 @@ import 'models/app_models.dart';
 import 'order_tracking_screen.dart';
 import 'repositories/db_repository.dart';
 import 'theme.dart';
+import 'utils.dart';
 import 'widgets.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -165,11 +166,38 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               children: [
                 SectionCard(
                   title: 'Order type',
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _typeChip('Delivery'),
-                      const SizedBox(width: 10),
-                      _typeChip('Pickup'),
+                      Row(
+                        children: [
+                          _typeChip('Delivery'),
+                          const SizedBox(width: 10),
+                          _typeChip('Pickup'),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.schedule,
+                            size: 18,
+                            color: AppColors.maroon,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _orderType == 'Delivery'
+                                  ? 'Estimated delivery: about ${estimateMinutes(orderType: _orderType, itemCount: lines.fold<int>(0, (s, l) => s + l.quantity))} min'
+                                  : 'Ready for pickup in about ${estimateMinutes(orderType: _orderType, itemCount: lines.fold<int>(0, (s, l) => s + l.quantity))} min',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),

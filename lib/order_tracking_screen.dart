@@ -1,10 +1,89 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'models/app_models.dart';
+import 'order_map.dart';
 import 'repositories/db_repository.dart';
 import 'theme.dart';
 import 'utils.dart';
 import 'widgets.dart';
+
+// Friendly status line + estimated time. Refreshes every 30 seconds.
+class _StatusHeadline extends StatefulWidget {
+  final OrderModel order;
+  const _StatusHeadline({required this.order});
+
+  @override
+  State<_StatusHeadline> createState() => _StatusHeadlineState();
+}
+
+class _StatusHeadlineState extends State<_StatusHeadline> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String? _etaText(OrderModel o) {
+    if (isFinishedStatus(o.status) || o.etaAt <= 0) return null;
+    if (o.status == 'Ready for Pickup') return null;
+    final int left = ((o.etaAt - DateTime.now().millisecondsSinceEpoch) / 60000)
+        .ceil();
+    final String what = o.orderType == 'Delivery'
+        ? 'Estimated delivery'
+        : 'Estimated ready time';
+    if (left <= 1) return '$what: any moment now';
+    return '$what: about $left min (around ${formatClock(o.etaAt)})';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final OrderModel o = widget.order;
+    final String? eta = _etaText(o);
+    return Card(
+      color: AppColors.yellow.withAlpha(60),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              statusHeadline(o.status, o.orderType),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            if (eta != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.schedule, size: 18, color: AppColors.maroon),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      eta,
+                      style: const TextStyle(color: AppColors.maroon),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 // Shows one order. It updates live when the bakery changes the status.
 class OrderTrackingScreen extends StatelessWidget {
@@ -155,6 +234,8 @@ class OrderTrackingScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              _StatusHeadline(order: order),
+              const SizedBox(height: 12),
               // Status card
               Card(
                 shape: RoundedRectangleBorder(
@@ -181,6 +262,12 @@ class OrderTrackingScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
+
+              // Map (OpenStreetMap, no key needed)
+              if (!cancelled) ...[
+                OrderMapCard(order: order),
+                const SizedBox(height: 12),
+              ],
 
               // Details card
               Card(

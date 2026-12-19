@@ -33,10 +33,7 @@ class DefaultFirebaseOptions {
           'you can reconfigure this by running the FlutterFire CLI again.',
         );
       case TargetPlatform.windows:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for windows - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return windows;
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -65,5 +62,15 @@ class DefaultFirebaseOptions {
     messagingSenderId: '6852123728',
     projectId: 'idealapp-bf8ab',
     storageBucket: 'idealapp-bf8ab.firebasestorage.app',
+  );
+
+  static const FirebaseOptions windows = FirebaseOptions(
+    apiKey: 'AIzaSyDFy96ZqhRs3IpaxaKZj5sHkamA4T0BILg',
+    appId: '1:6852123728:web:86c87b6fa351d9aa278555',
+    messagingSenderId: '6852123728',
+    projectId: 'idealapp-bf8ab',
+    authDomain: 'idealapp-bf8ab.firebaseapp.com',
+    storageBucket: 'idealapp-bf8ab.firebasestorage.app',
+    measurementId: 'G-5GYSSH1NXS',
   );
 }

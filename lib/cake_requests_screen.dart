@@ -53,7 +53,15 @@ class CakeRequestsScreen extends StatelessWidget {
       case 'Quoted':
         return 'Price: Rs. ${r.quotedPrice}. Please accept or decline';
       case 'Accepted':
-        return 'Accepted: the bakery is confirming your cake';
+        return 'Accepted: the bakery will start making your cake';
+      case 'Preparing':
+        return 'Your cake is being made';
+      case 'Ready':
+        return r.fulfillment == 'Pickup'
+            ? 'Ready for pickup${r.readyNote.isNotEmpty ? ': ${r.readyNote}' : ''}'
+            : 'Ready: our rider will bring it to you';
+      case 'Out for Delivery':
+        return 'The rider is on the way with your cake';
       default:
         return r.status;
     }
@@ -94,12 +102,19 @@ class CakeRequestsScreen extends StatelessWidget {
             if (r.message.isNotEmpty) _line('Message', r.message),
             if (r.details.isNotEmpty) _line('Details', r.details),
             _line('Needed on', formatDateOnly(r.neededDate)),
+            _line(
+              'Receive by',
+              r.fulfillment == 'Pickup'
+                  ? 'Pickup from bakery${r.pickupTime.isNotEmpty ? ' at ${r.pickupTime}' : ''}'
+                  : 'Delivery to ${r.address}',
+            ),
             _line('Name', r.name),
             _line('Phone', r.phone),
             _line('Sent on', formatDate(r.createdAt)),
             _line('Status', r.status),
             if (r.quotedPrice > 0) _line('Price', 'Rs. ${r.quotedPrice}'),
             if (r.adminNote.isNotEmpty) _line('Bakery note', r.adminNote),
+            if (r.readyNote.isNotEmpty) _line('Ready time', r.readyNote),
           ],
         ),
       ),
@@ -191,6 +206,11 @@ class CakeRequestsScreen extends StatelessWidget {
                                     Text('Message: "${r.message}"'),
                                   Text(
                                     'Needed on: ${formatDateOnly(r.neededDate)}',
+                                  ),
+                                  Text(
+                                    r.fulfillment == 'Pickup'
+                                        ? 'Pickup${r.pickupTime.isNotEmpty ? ' at ${r.pickupTime}' : ''}'
+                                        : 'Delivery',
                                   ),
                                   const SizedBox(height: 8),
                                   Container(
