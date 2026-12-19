@@ -7,6 +7,7 @@ import 'models/app_models.dart';
 import 'orders_screen.dart';
 import 'services/auth_helpers.dart';
 import 'repositories/db_repository.dart';
+import 'services/push_service.dart';
 import 'theme.dart';
 import 'utils.dart';
 import 'widgets.dart';
@@ -305,6 +306,17 @@ class ProfileScreen extends StatelessWidget {
                   onTap: email.isEmpty
                       ? null
                       : () => _changePassword(context, email),
+                ),
+                _tile(
+                  Icons.notifications_active_outlined,
+                  'Notification check',
+                  onTap: () async {
+                    showMsg(context, 'Checking notifications...');
+                    final String report = await PushService.instance.diagnose();
+                    if (context.mounted) {
+                      _info(context, 'Notification check', report);
+                    }
+                  },
                 ),
                 _tile(
                   Icons.help_outline,

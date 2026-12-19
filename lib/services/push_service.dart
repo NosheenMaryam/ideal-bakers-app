@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 
 import '../cake_requests_screen.dart';
@@ -23,6 +24,47 @@ class PushService {
   bool _started = false;
   StreamSubscription<String>? _refreshSub;
   StreamSubscription<RemoteMessage>? _openedSub;
+
+  // Shows the real reason on the phone (no computer needed)
+  Future<String> diagnose() async {
+    final StringBuffer r = StringBuffer();
+    try {
+      final User? u = FirebaseAuth.instance.currentUser;
+      r.writeln('Logged in: ${u != null}');
+      r.writeln('Email verified: ${u?.emailVerified}');
+      final FirebaseMessaging m = FirebaseMessaging.instance;
+      final NotificationSettings s = await m.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      r.writeln('Permission: ${s.authorizationStatus.name}');
+      if (s.authorizationStatus == AuthorizationStatus.denied) {
+        r.writeln('-> Open phone Settings > Apps > Ideal Bakers > '
+            'Notifications and turn them ON.');
+      }
+      String? token;
+      try {
+        token = await m.getToken();
+        r.writeln('Phone token: ${token == null ? 'NONE' : 'OK'}');
+      } catch (e) {
+        r.writeln('Token error: $e');
+      }
+      if (token != null) {
+        try {
+          _token = token;
+          await DbRepository.instance.saveFcmToken(token);
+          r.writeln('Saved to your account: YES');
+          r.writeln('Push is ready. Ask the bakery to change an order status.');
+        } catch (e) {
+          r.writeln('Save error: $e');
+        }
+      }
+    } catch (e) {
+      r.writeln('Error: $e');
+    }
+    return r.toString();
+  }
 
   Future<void> start() async {
     if (_started) return;

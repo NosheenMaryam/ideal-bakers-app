@@ -176,6 +176,8 @@ class DbRepository {
     required String orderType,
     required String address,
     required String phone,
+    double? lat,
+    double? lng,
   }) async {
     final String uid = _requireUid;
     final cartSnap = await _cartCol(uid).get();
@@ -253,6 +255,8 @@ class DbRepository {
       'status': 'Placed',
       'etaMinutes': etaMinutes,
       'etaAt': etaAt,
+      if (lat != null && lng != null) 'lat': lat,
+      if (lat != null && lng != null) 'lng': lng,
       'createdAt': FieldValue.serverTimestamp(),
     });
     for (final doc in cartSnap.docs) {

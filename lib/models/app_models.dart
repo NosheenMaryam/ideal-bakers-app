@@ -115,6 +115,8 @@ class OrderModel {
   final String paymentStatus; // Unpaid / Paid
   final List<OrderLine> items;
   final int etaAt; // estimated time (ms since 1970), 0 = none
+  final double lat; // delivery pin (0 = not shared)
+  final double lng;
   final int etaMinutes;
 
   const OrderModel({
@@ -134,6 +136,8 @@ class OrderModel {
     required this.items,
     this.etaAt = 0,
     this.etaMinutes = 0,
+    this.lat = 0,
+    this.lng = 0,
   });
 
   // "Black Forest Cake × 2, Puri × 1"
@@ -162,6 +166,8 @@ class OrderModel {
           .toList(),
       etaAt: _int(d['etaAt']),
       etaMinutes: _int(d['etaMinutes']),
+      lat: double.tryParse('${d['lat']}') ?? 0,
+      lng: double.tryParse('${d['lng']}') ?? 0,
     );
   }
 }

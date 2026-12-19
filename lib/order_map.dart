@@ -36,9 +36,16 @@ class _OrderMapCardState extends State<OrderMapCard> {
   @override
   void initState() {
     super.initState();
-    _customerPoint = _isDelivery
-        ? _geocode(widget.order.address)
-        : Future<LatLng?>.value(null);
+    // 1) the pin the customer shared, 2) the address text, 3) nothing
+    if (!_isDelivery) {
+      _customerPoint = Future<LatLng?>.value(null);
+    } else if (widget.order.lat != 0 || widget.order.lng != 0) {
+      _customerPoint = Future<LatLng?>.value(
+        LatLng(widget.order.lat, widget.order.lng),
+      );
+    } else {
+      _customerPoint = _geocode(widget.order.address);
+    }
   }
 
   // Address text -> point. Tries the full address, then shorter versions.
@@ -49,11 +56,12 @@ class _OrderMapCardState extends State<OrderMapCard> {
         .where((e) => e.isNotEmpty)
         .toList();
     for (int skip = 0; skip < parts.length && skip < 3; skip++) {
-      final String q = parts.sublist(skip).join(', ');
+      final String q = '${parts.sublist(skip).join(', ')}, ${AppConfig.city}, Pakistan';
       try {
         final Uri uri = Uri.https('nominatim.openstreetmap.org', '/search', {
           'format': 'json',
           'limit': '1',
+          'countrycodes': 'pk',
           'q': q,
         });
         final http.Response r = await http
@@ -71,8 +79,12 @@ class _OrderMapCardState extends State<OrderMapCard> {
         // try the next, shorter address
       }
     }
-    return null;
+    // Not found: show the middle of the city instead of an error
+    _approximate = true;
+    return const LatLng(AppConfig.cityLat, AppConfig.cityLng);
   }
+
+  bool _approximate = false;
 
   // Where the rider pin is on the line bakery -> customer
   double _progress(String status) {
@@ -164,26 +176,28 @@ class _OrderMapCardState extends State<OrderMapCard> {
                   'Pick up your order from ${AppConfig.bakeryName}. Call ${AppConfig.bakeryPhone} for directions.',
                 );
               }
-              if (_isDelivery && customer == null) {
+              if (_isDelivery && customer == null && bakery == null) {
                 return _message(
-                  'We could not show your address on the map, but your order status above is always live.',
+                  'We could not find your address on the map, but your order status above is always live.',
                 );
               }
 
-              final LatLng target = _isDelivery ? customer! : bakery!;
-              final LatLng center = (_isDelivery && bakery != null)
+              // Address not found: show the bakery instead of an empty map
+              final LatLng target = customer ?? bakery!;
+              final LatLng center = (_isDelivery && bakery != null && customer != null)
                   ? LatLng(
                       (bakery.latitude + target.latitude) / 2,
                       (bakery.longitude + target.longitude) / 2,
                     )
                   : target;
-              final double zoom = (_isDelivery && bakery != null)
+              final double zoom = (_isDelivery && bakery != null && customer != null)
                   ? _zoomFor(bakery, target)
                   : 15;
 
               LatLng? rider;
               if (_isDelivery &&
                   bakery != null &&
+                  customer != null &&
                   order.status == 'Out for Delivery') {
                 final double p = _progress(order.status);
                 rider = LatLng(
@@ -208,7 +222,7 @@ class _OrderMapCardState extends State<OrderMapCard> {
                           'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                       userAgentPackageName: 'com.example.idealapp',
                     ),
-                    if (_isDelivery && bakery != null)
+                    if (_isDelivery && bakery != null && customer != null)
                       PolylineLayer(
                         polylines: [
                           Polyline(
@@ -227,9 +241,9 @@ class _OrderMapCardState extends State<OrderMapCard> {
                             height: 38,
                             child: _pin(Icons.store, AppColors.maroon),
                           ),
-                        if (_isDelivery)
+                        if (customer != null)
                           Marker(
-                            point: target,
+                            point: customer,
                             width: 38,
                             height: 38,
                             child: _pin(Icons.home, Colors.green),
@@ -255,7 +269,7 @@ class _OrderMapCardState extends State<OrderMapCard> {
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
             child: Text(
               _isDelivery
-                  ? 'Home pin: your address. The rider pin shows the approximate route when your order is on the way.'
+                  ? (_approximate ? 'We could not find the exact house, so the pin shows ${AppConfig.city}. The bakery will use your written address. ' : '') + 'Home pin: your delivery location. The rider pin shows the approximate route when your order is on the way.'
                   : 'Collect your order from the bakery pin.',
               style: const TextStyle(fontSize: 12, color: Colors.black54),
             ),

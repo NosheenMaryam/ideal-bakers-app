@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 
 import 'config.dart';
 import 'models/app_models.dart';
@@ -22,6 +23,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   String _orderType = 'Delivery'; // Delivery or Pickup
   bool _placing = false;
+  bool _locating = false;
+  double? _lat; // optional pin shared by the customer
+  double? _lng;
   List<CartItem> _lastLines = []; // keeps the summary steady while placing
 
   @override
@@ -53,6 +57,43 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   int get _delivery => _orderType == 'Delivery' ? AppConfig.deliveryCharge : 0;
 
+  // Optional: use the phone's GPS so the order map is exactly right
+  Future<void> _useMyLocation() async {
+    setState(() => _locating = true);
+    try {
+      final bool enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) {
+        if (mounted) showMsg(context, 'Please turn on Location (GPS) first');
+        return;
+      }
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        if (mounted) showMsg(context, 'Location permission was not allowed');
+        return;
+      }
+      final Position pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _lat = pos.latitude;
+        _lng = pos.longitude;
+      });
+      showMsg(context, 'Location saved for your order');
+    } catch (e) {
+      if (mounted) showMsg(context, 'Could not get your location. Try again.');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
   Future<void> _placeOrder() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
@@ -67,6 +108,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         orderType: _orderType,
         address: _orderType == 'Delivery' ? address : 'Pickup from bakery',
         phone: phone,
+        lat: _orderType == 'Delivery' ? _lat : null,
+        lng: _orderType == 'Delivery' ? _lng : null,
       );
 
       // Remember phone and address for next time (not important if it fails)
@@ -223,7 +266,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: _locating ? null : _useMyLocation,
+                            icon: Icon(
+                              _lat == null ? Icons.my_location : Icons.check_circle,
+                              size: 18,
+                              color: _lat == null ? AppColors.maroon : Colors.green,
+                            ),
+                            label: Text(
+                              _locating
+                                  ? 'Getting your location...'
+                                  : _lat == null
+                                  ? 'Pin my location on the map (optional)'
+                                  : 'Location pinned for this order',
+                              style: TextStyle(
+                                color: _lat == null ? AppColors.maroon : Colors.green,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
                       ],
                       TextFormField(
                         controller: _phone,

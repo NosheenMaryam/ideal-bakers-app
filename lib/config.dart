@@ -10,6 +10,11 @@ class AppConfig {
   // Where the bakery is, for the order tracking map (OpenStreetMap, no key).
   // Open Google Maps -> long press the bakery -> copy the two numbers.
   // Leave 0 / 0 to hide the bakery pin on the map.
+  // City used to find typed addresses (and as the map centre if not found)
+  static const String city = 'Sahiwal';
+  static const double cityLat = 30.6682;
+  static const double cityLng = 73.1114;
+
   static const double bakeryLat = 0;
   static const double bakeryLng = 0;
 
